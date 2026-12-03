@@ -1,0 +1,78 @@
+services:
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  auth-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: authdb
+      POSTGRES_USER: authuser
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:?required}
+    volumes: [auth_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U authuser -d authdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  catalog-db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: catalogdb
+      POSTGRES_USER: cataloguser
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD:?required}
+    volumes: [catalog_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cataloguser -d catalogdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+  auth-service:
+    build: ./auth-service
+    ports: ["8001:8000"]
+    environment:
+      DJANGO_SECRET_KEY: ${AUTH_SECRET_KEY:?required}
+      JWT_SECRET: ${JWT_SECRET:?required}
+      DJANGO_ALLOWED_HOSTS: '*'
+      DATABASE_URL: postgres://authuser:${AUTH_DB_PASSWORD}@auth-db:5432/authdb
+      LAB_USERNAME: ${LAB_USERNAME:?required}
+      LAB_PASSWORD: ${LAB_PASSWORD:?required}
+    command: sh -c 'python manage.py migrate --noinput && python manage.py seed_user && python manage.py collectstatic --noinput && exec gunicorn auth_service.wsgi:application --bind 0.0.0.0:8000 --threads 4 --timeout 60 --access-logfile -'
+    depends_on:
+      auth-db: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+  catalog-service:
+    build: ./catalog-service
+    ports: ["8002:8000"]
+    environment:
+      DJANGO_SECRET_KEY: ${CATALOG_SECRET_KEY:?required}
+      JWT_SECRET: ${JWT_SECRET:?required}
+      DJANGO_ALLOWED_HOSTS: '*'
+      DATABASE_URL: postgres://cataloguser:${CATALOG_DB_PASSWORD}@catalog-db:5432/catalogdb
+      AUTH_URL: http://auth-service:8000
+      REDIS_URL: redis://redis:6379/0
+    command: sh -c 'python manage.py migrate --noinput && python manage.py seed_products && python manage.py collectstatic --noinput && exec gunicorn catalog_service.wsgi:application --bind 0.0.0.0:8000 --threads 4 --timeout 60 --access-logfile -'
+    depends_on:
+      catalog-db: {condition: service_healthy}
+      auth-service: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/', timeout=5)"]
+      interval: 10s
+      timeout: 7s
+      retries: 6
+    restart: unless-stopped
+volumes:
+  auth_data:
+  catalog_data:

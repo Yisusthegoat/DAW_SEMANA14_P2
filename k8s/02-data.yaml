@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: auth-data, namespace: daw14}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: catalog-data, namespace: daw14}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: auth-db, namespace: daw14}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: auth-db}}
+  template:
+    metadata: {labels: {app: auth-db}}
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15
+        env:
+        - {name: POSTGRES_DB, value: authdb}
+        - {name: POSTGRES_USER, value: authuser}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: auth-secrets, key: DB_PASSWORD}}
+        - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+        ports: [{containerPort: 5432}]
+        readinessProbe: {exec: {command: [pg_isready, -U, authuser, -d, authdb]}, initialDelaySeconds: 5, periodSeconds: 5}
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+        volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: auth-data}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: auth-db, namespace: daw14}
+spec: {selector: {app: auth-db}, ports: [{port: 5432}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: catalog-db, namespace: daw14}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: catalog-db}}
+  template:
+    metadata: {labels: {app: catalog-db}}
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:15
+        env:
+        - {name: POSTGRES_DB, value: catalogdb}
+        - {name: POSTGRES_USER, value: cataloguser}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: catalog-secrets, key: DB_PASSWORD}}
+        - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+        ports: [{containerPort: 5432}]
+        readinessProbe: {exec: {command: [pg_isready, -U, cataloguser, -d, catalogdb]}, initialDelaySeconds: 5, periodSeconds: 5}
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 512Mi}}
+        volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      volumes: [{name: data, persistentVolumeClaim: {claimName: catalog-data}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: catalog-db, namespace: daw14}
+spec: {selector: {app: catalog-db}, ports: [{port: 5432}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redis, namespace: daw14}
+spec:
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata: {labels: {app: redis}}
+    spec:
+      containers:
+      - name: redis
+        image: redis:7-alpine
+        ports: [{containerPort: 6379}]
+        readinessProbe: {exec: {command: [redis-cli, ping]}, periodSeconds: 5}
+        resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {cpu: 200m, memory: 128Mi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: redis, namespace: daw14}
+spec: {selector: {app: redis}, ports: [{port: 6379}]}

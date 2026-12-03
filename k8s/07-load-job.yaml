@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: load-test, namespace: daw14}
+spec:
+  backoffLimit: 0
+  template:
+    metadata: {labels: {app: load-test}}
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: load
+        image: daw_semana14_p2-catalog-service:latest
+        imagePullPolicy: Never
+        envFrom: [{configMapRef: {name: settings}}, {secretRef: {name: catalog-secrets}}]
+        command: [python, manage.py, load_test, '--seconds', '60']
+        securityContext: {runAsNonRoot: true, runAsUser: 10001, allowPrivilegeEscalation: false}

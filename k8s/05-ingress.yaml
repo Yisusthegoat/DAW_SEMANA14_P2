@@ -1,0 +1,14 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: daw14, namespace: daw14}
+spec:
+  ingressClassName: nginx
+  rules:
+  - http:
+      paths:
+      - path: /api/auth
+        pathType: Prefix
+        backend: {service: {name: auth-service, port: {number: 8000}}}
+      - path: /api/productos
+        pathType: Prefix
+        backend: {service: {name: catalog-service, port: {number: 8000}}}

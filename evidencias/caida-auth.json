@@ -1,0 +1,15 @@
+[
+  {
+    "test": "auth unavailable",
+    "expected": 503,
+    "actual": 503,
+    "ok": true,
+    "seconds": 18.14
+  },
+  {
+    "test": "dependency health",
+    "expected": 503,
+    "actual": 503,
+    "ok": true
+  }
+]

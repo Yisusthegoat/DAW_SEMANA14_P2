@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: daw14
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: settings
+  namespace: daw14
+data:
+  DJANGO_ALLOWED_HOSTS: '*'
+  AUTH_URL: http://auth-service:8000
+  REDIS_URL: redis://redis:6379/0

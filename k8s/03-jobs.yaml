@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: auth-migrate, namespace: daw14}
+spec:
+  backoffLimit: 4
+  template:
+    metadata: {labels: {app: auth-job}}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: migrate
+        image: daw_semana14_p2-auth-service:latest
+        imagePullPolicy: Never
+        envFrom: [{configMapRef: {name: settings}}, {secretRef: {name: auth-secrets}}]
+        command: [sh, -c, 'python manage.py migrate --noinput && python manage.py seed_user']
+        securityContext: {runAsNonRoot: true, runAsUser: 10001, allowPrivilegeEscalation: false}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: catalog-migrate, namespace: daw14}
+spec:
+  backoffLimit: 4
+  template:
+    metadata: {labels: {app: catalog-job}}
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: migrate
+        image: daw_semana14_p2-catalog-service:latest
+        imagePullPolicy: Never
+        envFrom: [{configMapRef: {name: settings}}, {secretRef: {name: catalog-secrets}}]
+        command: [sh, -c, 'python manage.py migrate --noinput && python manage.py seed_products']
+        securityContext: {runAsNonRoot: true, runAsUser: 10001, allowPrivilegeEscalation: false}

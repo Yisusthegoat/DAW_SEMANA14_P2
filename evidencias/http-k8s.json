@@ -1,0 +1,109 @@
+[
+  {
+    "test": "auth health",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "catalog health",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "bad credentials",
+    "expected": 401,
+    "actual": 401,
+    "ok": true
+  },
+  {
+    "test": "real login",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "missing token",
+    "expected": 401,
+    "actual": 401,
+    "ok": true
+  },
+  {
+    "test": "expired token",
+    "expected": 401,
+    "actual": 401,
+    "ok": true
+  },
+  {
+    "test": "insufficient scope",
+    "expected": 403,
+    "actual": 403,
+    "ok": true
+  },
+  {
+    "test": "catalog and remote verification",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "request id response",
+    "request_id": "9b62a8de-9c03-4117-b33a-803d61967bfa",
+    "ok": true
+  },
+  {
+    "test": "invalid product",
+    "expected": 400,
+    "actual": 400,
+    "ok": true
+  },
+  {
+    "test": "create",
+    "expected": 201,
+    "actual": 201,
+    "ok": true
+  },
+  {
+    "test": "retrieve",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "update",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "delete",
+    "expected": 204,
+    "actual": 204,
+    "ok": true
+  },
+  {
+    "test": "not found",
+    "expected": 404,
+    "actual": 404,
+    "ok": true
+  },
+  {
+    "test": "auth metrics",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "catalog metrics",
+    "expected": 200,
+    "actual": 200,
+    "ok": true
+  },
+  {
+    "test": "throttling",
+    "expected": 429,
+    "actual": 429,
+    "ok": true
+  }
+]

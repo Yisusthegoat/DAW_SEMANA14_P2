@@ -1,0 +1,22 @@
+{
+  "info": {"name": "DAW Semana 14 - microservicios", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable": [
+    {"key":"auth_url","value":"http://localhost:8001"},
+    {"key":"catalog_url","value":"http://localhost:8002"},
+    {"key":"username","value":"adminlab"},
+    {"key":"password","value":""},
+    {"key":"token","value":""},
+    {"key":"product_id","value":""}
+  ],
+  "item": [
+    {"name":"Login", "event":[{"listen":"test","script":{"type":"text/javascript","exec":["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"]}}], "request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"url":"{{auth_url}}/api/auth/login/","body":{"mode":"raw","raw":"{\"username\":\"{{username}}\",\"password\":\"{{password}}\"}"}}},
+    {"name":"Verificar token", "request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{auth_url}}/api/auth/verify/"}},
+    {"name":"Listar productos", "request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{catalog_url}}/api/productos/"}},
+    {"name":"Crear producto", "event":[{"listen":"test","script":{"type":"text/javascript","exec":["if (pm.response.code === 201) pm.collectionVariables.set('product_id', pm.response.json().id);"]}}], "request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{catalog_url}}/api/productos/","body":{"mode":"raw","raw":"{\"nombre\":\"Producto Postman\",\"categoria\":\"Prueba\",\"precio\":\"10.00\",\"stock\":5}"}}},
+    {"name":"Actualizar producto", "request":{"method":"PATCH","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"url":"{{catalog_url}}/api/productos/{{product_id}}/","body":{"mode":"raw","raw":"{\"stock\":3}"}}},
+    {"name":"Eliminar producto", "request":{"method":"DELETE","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{catalog_url}}/api/productos/{{product_id}}/"}},
+    {"name":"Health Auth", "request":{"method":"GET","url":"{{auth_url}}/health/"}},
+    {"name":"Health catálogo", "request":{"method":"GET","url":"{{catalog_url}}/health/"}},
+    {"name":"Métricas catálogo", "request":{"method":"GET","url":"{{catalog_url}}/metrics/"}}
+  ]
+}

@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: auth-deploy, namespace: daw14}
+spec:
+  replicas: 2
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  selector: {matchLabels: {app: auth}}
+  template:
+    metadata: {labels: {app: auth}}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: auth
+        image: daw_semana14_p2-auth-service:latest
+        imagePullPolicy: Never
+        envFrom: [{configMapRef: {name: settings}}, {secretRef: {name: auth-secrets}}]
+        command: [sh, -c, 'python manage.py collectstatic --noinput && exec gunicorn auth_service.wsgi:application --bind 0.0.0.0:8000 --threads 4 --timeout 60 --access-logfile -']
+        ports: [{containerPort: 8000}]
+        readinessProbe: {httpGet: {path: /health/, port: 8000}, initialDelaySeconds: 5, periodSeconds: 5}
+        livenessProbe: {httpGet: {path: /live/, port: 8000}, initialDelaySeconds: 10, periodSeconds: 10}
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 384Mi}}
+        securityContext: {runAsNonRoot: true, runAsUser: 10001, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: auth-service, namespace: daw14}
+spec: {selector: {app: auth}, ports: [{port: 8000, targetPort: 8000}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: catalog-deploy, namespace: daw14}
+spec:
+  replicas: 2
+  strategy: {type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}
+  selector: {matchLabels: {app: catalog}}
+  template:
+    metadata: {labels: {app: catalog}}
+    spec:
+      terminationGracePeriodSeconds: 30
+      containers:
+      - name: catalog
+        image: daw_semana14_p2-catalog-service:latest
+        imagePullPolicy: Never
+        envFrom: [{configMapRef: {name: settings}}, {secretRef: {name: catalog-secrets}}]
+        command: [sh, -c, 'python manage.py collectstatic --noinput && exec gunicorn catalog_service.wsgi:application --bind 0.0.0.0:8000 --threads 4 --timeout 60 --access-logfile -']
+        ports: [{containerPort: 8000}]
+        readinessProbe: {httpGet: {path: /health/, port: 8000}, initialDelaySeconds: 5, periodSeconds: 5, timeoutSeconds: 5}
+        livenessProbe: {httpGet: {path: /live/, port: 8000}, initialDelaySeconds: 10, periodSeconds: 10}
+        resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: 500m, memory: 384Mi}}
+        securityContext: {runAsNonRoot: true, runAsUser: 10001, allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: catalog-service, namespace: daw14}
+spec: {selector: {app: catalog}, ports: [{port: 8000, targetPort: 8000}]}

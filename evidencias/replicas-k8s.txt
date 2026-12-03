@@ -1,0 +1,3 @@
+NAME             READY   UP-TO-DATE   AVAILABLE   AGE
+auth-deploy      3/3     3            3           115s
+catalog-deploy   3/3     3            3           115s
